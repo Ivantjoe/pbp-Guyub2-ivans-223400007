@@ -4,22 +4,26 @@ import 'package:provider/provider.dart';
 import 'api.dart';
 import 'detail_kartu.dart';
 import 'isi_papan.dart';
+import 'kartu_backlog.dart';
 import 'nama_saya.dart';
 import 'papan_model.dart';
 
-// Lebar 840 ke atas (expanded Material 3): daftar di kiri, detail di kanan.
 const lebarDuaPanel = 840.0;
 
 void main() {
   runApp(
     ChangeNotifierProvider(
       create: (context) => PapanModel()..muat(),
-      child: const MaterialApp(home: LayarPapan()),
+      child: MaterialApp(
+        title: 'Guyub',
+        // Warna dasar dari Figma Guyub; semua warna lain diturunkan Material 3.
+        theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D5B)),
+        home: const LayarPapan(),
+      ),
     ),
   );
 }
 
-// Class ItemBacklog
 class ItemBacklog {
   final String kode;
   final String judul;
@@ -37,7 +41,6 @@ class ItemBacklog {
     this.penanggungJawab,
   );
 
-  // Nama di server (penanggung_jawab) boleh berbeda dari nama field di Dart.
   factory ItemBacklog.fromJson(Map<String, dynamic> json) {
     return ItemBacklog(
       json['kode'],
@@ -58,7 +61,6 @@ class LayarPapan extends StatefulWidget {
 }
 
 class _LayarPapanState extends State<LayarPapan> {
-  // Form kartu baru, lalu pesan menurut kode status.
   Future<void> bukaFormTambah() async {
     final judul = TextEditingController();
     final poin = TextEditingController();
@@ -113,7 +115,6 @@ class _LayarPapanState extends State<LayarPapan> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
-  // Form nama pemakai, disimpan di perangkat.
   Future<void> bukaFormNama() async {
     final nama = TextEditingController(text: await bacaNama() ?? '');
     if (!mounted) return;
@@ -176,9 +177,7 @@ class _LayarPapanState extends State<LayarPapan> {
               ),
             );
           }
-          // Compact (di bawah 600): satu kolom penuh.
           if (ukuran.maxWidth < lebarDuaPanel) return IsiPapan(papan: papan);
-          // A1/A2, expanded (840 ke atas): daftar di kiri, detail di kanan.
           return Row(
             children: [
               Expanded(flex: 2, child: IsiPapan(papan: papan, lebar: true)),
@@ -208,10 +207,7 @@ class _LayarPapanState extends State<LayarPapan> {
 
 class DaftarKartu extends StatelessWidget {
   const DaftarKartu({super.key, required this.items, this.lebar = false});
-
   final List<ItemBacklog> items;
-
-  // true di layar lebar: ketukan memilih kartu untuk panel kanan.
   final bool lebar;
 
   @override
@@ -220,14 +216,10 @@ class DaftarKartu extends StatelessWidget {
       itemCount: items.length,
       itemBuilder: (context, i) {
         final item = items[i];
-        return ListTile(
-          title: Text(item.judul),
-          subtitle: Text(
-            '${item.kode} · ${item.penanggungJawab ?? 'belum ada penanggung jawab'}',
-          ),
-          trailing: Text(item.status),
-          // B2: kartu yang dibuka di panel kanan ditandai. Dicocokkan lewat kode.
-          selected: lebar && item.kode == context.watch<PapanModel>().kodeTerpilih,
+        return KartuBacklog(
+          item: item,
+          terpilih:
+              lebar && item.kode == context.watch<PapanModel>().kodeTerpilih,
           onTap: () async {
             if (lebar) {
               context.read<PapanModel>().pilih(item.kode);
